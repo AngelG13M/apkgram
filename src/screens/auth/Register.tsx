@@ -16,7 +16,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { useAuthStore } from '../../store/authStore';
+import { useAuth } from '../../context/AuthContext';
 import { LoadingSpinner } from '../../components/UI';
 import { supabase, assertSupabaseConfigured } from '../../lib/supabase';
 import { ensureUserProfile, getUserByUsername } from '../../database/userRepository';
@@ -29,7 +29,7 @@ const RegisterScreen = ({ navigation }: any) => {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
-  const { setUser, setToken } = useAuthStore();
+  const { setUser, setToken, saveToStorage } = useAuth();
 
   const getReadableError = (err: unknown) => {
     const message = err instanceof Error ? err.message : 'Error al crear cuenta.';
@@ -104,7 +104,7 @@ const RegisterScreen = ({ navigation }: any) => {
 
             setUser(recoveredProfile);
             setToken(loginData.session.access_token);
-            await useAuthStore.getState().saveToStorage();
+            await saveToStorage();
             return;
           }
         }
@@ -129,7 +129,7 @@ const RegisterScreen = ({ navigation }: any) => {
 
       setUser(profile);
       setToken(data.session.access_token);
-      await useAuthStore.getState().saveToStorage();
+      await saveToStorage();
     } catch (err) {
       setError(getReadableError(err));
     } finally {

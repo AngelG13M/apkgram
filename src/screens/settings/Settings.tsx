@@ -6,10 +6,10 @@ import React from 'react';
 import { View, ScrollView, TouchableOpacity, Text, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { useAuthStore } from '../../store/authStore';
+import { useAuth } from '../../context/AuthContext';
 
 const SettingsScreen = ({ navigation }: any) => {
-  const { logout } = useAuthStore();
+  const { logout } = useAuth();
 
   const menuItems = [
     { icon: 'notifications-outline', label: 'Notificaciones', action: () => {} },

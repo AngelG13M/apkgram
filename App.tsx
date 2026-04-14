@@ -5,8 +5,11 @@ import { RootNavigator } from './src/navigation';
 import { initDatabase } from './src/database/sqlite';
 import { ensureUserProfile } from './src/database/userRepository';
 import { synchronizePendingPosts } from './src/database/postRepository';
-import { useAuthStore } from './src/store/authStore';
-import { usePostsStore } from './src/store/postsStore';
+import { AuthProvider, useAuth } from './src/context/AuthContext';
+import { PostsProvider, usePosts } from './src/context/PostsContext';
+import { ActivityProvider } from './src/context/ActivityContext';
+import { SearchProvider } from './src/context/SearchContext';
+import { StoriesProvider } from './src/context/StoriesContext';
 import { supabase } from './src/lib/supabase';
 import { LoadingSpinner } from './src/components/UI';
 import './global.css';
@@ -31,8 +34,10 @@ function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
   });
 }
 
-export default function App() {
+function AppContent() {
   const [isAppReady, setIsAppReady] = React.useState(false);
+  const { user, setUser, setToken, loadFromStorage, saveToStorage } = useAuth();
+  const { loadPosts } = usePosts();
 
   useEffect(() => {
     let syncInFlight = false;
@@ -49,10 +54,9 @@ export default function App() {
         const syncedCount = await synchronizePendingPosts();
         if (syncedCount <= 0) return;
 
-        const user = useAuthStore.getState().user;
         if (!user) return;
 
-        await usePostsStore.getState().loadPosts(true);
+        await loadPosts(true);
       } catch {
         // Best-effort: se volvera a intentar automaticamente.
       } finally {
@@ -65,23 +69,23 @@ export default function App() {
 
       if (error) {
         console.error('❌ Error obteniendo sesión:', error);
-        await useAuthStore.getState().loadFromStorage();
+        await loadFromStorage();
         return;
       }
 
       const session = data.session;
       if (!session?.user) {
-        await useAuthStore.getState().loadFromStorage();
+        await loadFromStorage();
         return;
       }
 
-      const user = await ensureUserProfile(session.user, {
+      const userData = await ensureUserProfile(session.user, {
         email: session.user.email ?? '',
       });
 
-      useAuthStore.getState().setUser(user);
-      useAuthStore.getState().setToken(session.access_token ?? null);
-      await useAuthStore.getState().saveToStorage();
+      setUser(userData);
+      setToken(session.access_token ?? null);
+      await saveToStorage();
     };
 
     async function init() {
@@ -101,19 +105,19 @@ export default function App() {
         data: { subscription },
       } = supabase.auth.onAuthStateChange(async (_event, session) => {
         if (!session?.user) {
-          useAuthStore.getState().setUser(null);
-          useAuthStore.getState().setToken(null);
-          await useAuthStore.getState().saveToStorage();
+          setUser(null);
+          setToken(null);
+          await saveToStorage();
           return;
         }
 
-        const user = await ensureUserProfile(session.user, {
+        const userData = await ensureUserProfile(session.user, {
           email: session.user.email ?? '',
         });
 
-        useAuthStore.getState().setUser(user);
-        useAuthStore.getState().setToken(session.access_token ?? null);
-        await useAuthStore.getState().saveToStorage();
+        setUser(userData);
+        setToken(session.access_token ?? null);
+        await saveToStorage();
       });
 
       const netInfoUnsubscribe = NetInfo.addEventListener((state) => {
@@ -152,17 +156,35 @@ export default function App() {
     return () => {
       cleanup?.();
     };
-  }, []);
+  }, [user, setUser, setToken, loadFromStorage, saveToStorage, loadPosts]);
 
   if (!isAppReady) {
     return <LoadingSpinner />;
   }
 
   return (
+    <>
+      <RootNavigator />
+      <StatusBar style="dark" />
+    </>
+  );
+}
+
+export default function App() {
+  return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
-        <RootNavigator />
-        <StatusBar style="dark" />
+        <AuthProvider>
+          <PostsProvider>
+            <ActivityProvider>
+              <SearchProvider>
+                <StoriesProvider>
+                  <AppContent />
+                </StoriesProvider>
+              </SearchProvider>
+            </ActivityProvider>
+          </PostsProvider>
+        </AuthProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

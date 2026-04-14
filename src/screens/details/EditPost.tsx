@@ -12,9 +12,9 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { getPostById, updatePost } from '../../database/postRepository';
-import { usePostsStore } from '../../store/postsStore';
+import { usePosts } from '../../context/PostsContext';
 import { LoadingSpinner } from '../../components/UI';
-import { useAuthStore } from '../../store/authStore';
+import { useAuth } from '../../context/AuthContext';
 import type { Post } from '../../types';
 
 const EditPostScreen = ({ route, navigation }: any) => {
@@ -24,7 +24,8 @@ const EditPostScreen = ({ route, navigation }: any) => {
   const [location, setLocation] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
-  const user = useAuthStore((state) => state.user);
+  const { user } = useAuth();
+  const { loadPosts } = usePosts();
 
   const loadPost = useCallback(async () => {
     setIsLoading(true);
@@ -68,7 +69,7 @@ const EditPostScreen = ({ route, navigation }: any) => {
         location: location.trim(),
       });
 
-      await usePostsStore.getState().loadPosts(true);
+      await loadPosts(true);
       navigation.goBack();
     } catch (error) {
       console.error('Error updating post:', error);

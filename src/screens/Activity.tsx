@@ -6,11 +6,11 @@ import React, { useEffect } from 'react';
 import { View, FlatList, TouchableOpacity, RefreshControl, Text, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { useActivityStore } from '../store/activityStore';
+import { useActivity } from '../context/ActivityContext';
 import { Avatar, EmptyState, LoadingSpinner } from '../components/UI';
 
 const ActivityScreen = ({ navigation }: any) => {
-  const { notifications, isLoading, loadNotifications, markAsRead } = useActivityStore();
+  const { notifications, isLoading, loadNotifications, markAsRead } = useActivity();
 
   useEffect(() => {
     loadNotifications();

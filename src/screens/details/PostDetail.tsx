@@ -19,8 +19,8 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { getPostWithUser } from '../../database/postRepository';
 import { getPostComments } from '../../database/commentRepository';
 import type { CommentWithUser } from '../../types';
-import { useAuthStore } from '../../store/authStore';
-import { usePostsStore } from '../../store/postsStore';
+import { useAuth } from '../../context/AuthContext';
+import { usePosts } from '../../context/PostsContext';
 import { Avatar, LoadingSpinner, EmptyState } from '../../components/UI';
 
 const { width } = Dimensions.get('window');
@@ -32,7 +32,8 @@ const PostDetailScreen = ({ route }: any) => {
   const [isLoading, setIsLoading] = useState(true);
   const [isDeleting, setIsDeleting] = useState(false);
   const navigation = useNavigation<any>();
-  const user = useAuthStore((state) => state.user);
+  const { user } = useAuth();
+  const { deletePost } = usePosts();
 
   const loadPost = useCallback(async () => {
     if (!user) return;
@@ -70,7 +71,7 @@ const PostDetailScreen = ({ route }: any) => {
         onPress: async () => {
           try {
             setIsDeleting(true);
-            await usePostsStore.getState().deletePost(post.id);
+            await deletePost(post.id);
             navigation.goBack();
           } catch (error) {
             console.error('Error deleting post:', error);

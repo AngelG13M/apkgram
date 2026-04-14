@@ -17,8 +17,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { createPost } from '../../database/postRepository';
-import { useAuthStore } from '../../store/authStore';
-import { usePostsStore } from '../../store/postsStore';
+import { useAuth } from '../../context/AuthContext';
+import { usePosts } from '../../context/PostsContext';
 import { LoadingSpinner } from '../../components/UI';
 
 const { width } = Dimensions.get('window');
@@ -28,7 +28,8 @@ const EditPhotoScreen = ({ route, navigation }: any) => {
   const [caption, setCaption] = useState('');
   const [location] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const user = useAuthStore((state) => state.user);
+  const { user } = useAuth();
+  const { loadPosts } = usePosts();
 
   const handleShare = async () => {
     if (!user) {
@@ -56,9 +57,7 @@ const EditPhotoScreen = ({ route, navigation }: any) => {
       };
       await createPost(post);
       navigation.getParent()?.navigate('Home');
-      usePostsStore
-        .getState()
-        .loadPosts(true)
+      loadPosts(true)
         .catch((error) => {
           console.error('Error recargando feed tras publicar:', error);
         });

@@ -17,7 +17,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { getSavedPosts } from '../../database/postRepository';
 import type { PostWithUser } from '../../types';
-import { useAuthStore } from '../../store/authStore';
+import { useAuth } from '../../context/AuthContext';
 import { LoadingSpinner, EmptyState } from '../../components/UI';
 
 const { width } = Dimensions.get('window');
@@ -26,7 +26,7 @@ const CELL = (width - 2) / 3;
 const SavedPostsScreen = ({ navigation }: any) => {
   const [posts, setPosts] = useState<PostWithUser[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const user = useAuthStore((state) => state.user);
+  const { user } = useAuth();
 
   const loadSavedPosts = useCallback(async () => {
     if (!user) return;

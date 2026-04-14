@@ -6,7 +6,7 @@ import React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { useAuthStore } from '../store/authStore';
+import { useAuth } from '../context/AuthContext';
 
 // Screens
 import HomeScreen from '../screens/Home';
@@ -208,7 +208,7 @@ const MainStackNavigator = () => {
  * Navegador raíz
  */
 export const RootNavigator = () => {
-  const user = useAuthStore((state) => state.user);
+  const { user } = useAuth();
 
   return (
     <NavigationContainer>

@@ -16,7 +16,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
-import { useAuthStore } from '../store/authStore';
+import { useAuth } from '../context/AuthContext';
 import { getUserPosts } from '../database/postRepository';
 import type { PostWithUser } from '../types';
 import { Avatar, LoadingSpinner, EmptyState } from '../components/UI';
@@ -28,7 +28,7 @@ const ProfileScreen = ({ navigation }: any) => {
   const [userPosts, setUserPosts] = useState<PostWithUser[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'grid' | 'saved'>('grid');
-  const { user } = useAuthStore();
+  const { user } = useAuth();
 
   const loadUserPosts = useCallback(async () => {
     if (!user) return;

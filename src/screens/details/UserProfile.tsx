@@ -18,7 +18,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { getUserProfile } from '../../database/userRepository';
 import { getUserPosts } from '../../database/postRepository';
 import type { PostWithUser } from '../../types';
-import { useAuthStore } from '../../store/authStore';
+import { useAuth } from '../../context/AuthContext';
 import { Avatar, LoadingSpinner, EmptyState } from '../../components/UI';
 
 const { width } = Dimensions.get('window');
@@ -29,7 +29,7 @@ const UserProfileScreen = ({ route, navigation }: any) => {
   const [userProfile, setUserProfile] = useState<any>(null);
   const [userPosts, setUserPosts] = useState<PostWithUser[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const currentUser = useAuthStore((state) => state.user);
+  const { user: currentUser } = useAuth();
 
   const loadUserProfile = useCallback(async () => {
     if (!currentUser) return;

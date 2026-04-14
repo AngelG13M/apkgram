@@ -16,7 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { getUserActiveStories, recordStoryView } from '../../database/storyRepository';
 import type { Story } from '../../types';
-import { useAuthStore } from '../../store/authStore';
+import { useAuth } from '../../context/AuthContext';
 import { LoadingSpinner } from '../../components/UI';
 
 const { width, height } = Dimensions.get('window');
@@ -26,7 +26,7 @@ const StoryViewerScreen = ({ route, navigation }: any) => {
   const [stories, setStories] = useState<Story[]>([]);
   const [currentIndex, setCurrentIndex] = useState(storyIndex);
   const [isLoading, setIsLoading] = useState(true);
-  const user = useAuthStore((state) => state.user);
+  const { user } = useAuth();
 
   const loadStories = useCallback(async () => {
     setIsLoading(true);

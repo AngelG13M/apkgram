@@ -15,7 +15,7 @@ import {
   Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useAuthStore } from '../../store/authStore';
+import { useAuth } from '../../context/AuthContext';
 import { LoadingSpinner } from '../../components/UI';
 import { supabase, assertSupabaseConfigured } from '../../lib/supabase';
 import { ensureUserProfile } from '../../database/userRepository';
@@ -25,7 +25,7 @@ const LoginScreen = ({ navigation }: any) => {
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
-  const { setUser, setToken } = useAuthStore();
+  const { setUser, setToken, saveToStorage } = useAuth();
 
   const getReadableError = (err: unknown) => {
     const message = err instanceof Error ? err.message : 'Email o contraseña incorrectos';
@@ -80,7 +80,7 @@ const LoginScreen = ({ navigation }: any) => {
 
       setUser(profile);
       setToken(session.access_token);
-      await useAuthStore.getState().saveToStorage();
+      await saveToStorage();
     } catch (err) {
       setError(getReadableError(err));
     } finally {

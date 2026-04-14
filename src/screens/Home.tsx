@@ -14,13 +14,13 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { usePostsStore } from '../store/postsStore';
-import { useStoriesStore } from '../store/storiesStore';
+import { usePosts } from '../context/PostsContext';
+import { useStories } from '../context/StoriesContext';
 import { PostCard, LoadingSpinner, EmptyState } from '../components/UI';
 
 const HomeScreen = ({ navigation }: any) => {
-  const { posts, isLoading, loadPosts, loadMorePosts, toggleLike } = usePostsStore();
-  const { stories, loadStories } = useStoriesStore();
+  const { posts, isLoading, loadPosts, loadMorePosts, toggleLike } = usePosts();
+  const { stories, loadStories } = useStories();
 
   useEffect(() => {
     loadPosts();

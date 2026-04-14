@@ -8,7 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { getPostComments } from '../../database/commentRepository';
 import type { CommentWithUser } from '../../types';
-import { useAuthStore } from '../../store/authStore';
+import { useAuth } from '../../context/AuthContext';
 import { Avatar, LoadingSpinner, EmptyState } from '../../components/UI';
 
 const CommentsScreen = ({ route, navigation }: any) => {
@@ -16,7 +16,7 @@ const CommentsScreen = ({ route, navigation }: any) => {
   const [comments, setComments] = useState<CommentWithUser[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [commentText, setCommentText] = useState('');
-  const user = useAuthStore((state) => state.user);
+  const { user } = useAuth();
 
   const loadComments = useCallback(async () => {
     if (!user) return;

@@ -6,12 +6,12 @@ import React, { useState } from 'react';
 import { View, FlatList, TextInput, TouchableOpacity, Text, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { useSearchStore } from '../store/searchStore';
+import { useSearch } from '../context/SearchContext';
 import { Avatar, EmptyState, LoadingSpinner } from '../components/UI';
 
 const SearchScreen = ({ navigation }: any) => {
   const [searchInput, setSearchInput] = useState('');
-  const { results, isLoading, searchUsersAndPosts, clearSearch } = useSearchStore();
+  const { results, isLoading, searchUsersAndPosts, clearSearch } = useSearch();
 
   const handleSearch = (text: string) => {
     setSearchInput(text);

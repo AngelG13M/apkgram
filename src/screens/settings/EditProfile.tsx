@@ -7,12 +7,12 @@ import { View, ScrollView, TextInput, TouchableOpacity, Text, StyleSheet } from 
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
-import { useAuthStore } from '../../store/authStore';
+import { useAuth } from '../../context/AuthContext';
 import { updateUser } from '../../database/userRepository';
 import { Avatar, LoadingSpinner } from '../../components/UI';
 
 const EditProfileScreen = ({ navigation }: any) => {
-  const { user, setUser } = useAuthStore();
+  const { user, setUser } = useAuth();
   const [displayName, setDisplayName] = useState(user?.displayName || '');
   const [bio, setBio] = useState(user?.bio || '');
   const [website, setWebsite] = useState(user?.website || '');
