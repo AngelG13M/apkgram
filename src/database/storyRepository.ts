@@ -11,6 +11,7 @@ import {
   beginTransaction,
   commitTransaction,
   rollbackTransaction,
+  isDatabaseReady,
 } from './sqlite';
 import { getUserById } from './userRepository';
 
@@ -49,6 +50,10 @@ export async function getStoryWithUser(
  * Crea una nueva historia
  */
 export async function createStory(story: Story): Promise<void> {
+  if (!isDatabaseReady()) {
+    throw new Error('La base de datos no está lista. Por favor espera un momento e intenta nuevamente.');
+  }
+
   const sql = `
     INSERT INTO stories (
       id, userId, imageUrl, text, backgroundColor, 

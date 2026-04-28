@@ -14,7 +14,8 @@ const ActivityScreen = ({ navigation }: any) => {
 
   useEffect(() => {
     loadNotifications();
-  }, [loadNotifications]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const iconForType = (type: string): any => {
     switch (type) {

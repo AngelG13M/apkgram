@@ -3,7 +3,7 @@
  * Manejo del estado del feed de posts
  */
 
-import React, { createContext, useContext, useState, ReactNode } from 'react';
+import React, { createContext, useContext, useState, ReactNode, useCallback, useMemo } from 'react';
 import { PostWithUser, PostsState } from '../types';
 import {
   deletePost as deletePostRecord,
@@ -54,7 +54,7 @@ export const PostsProvider = ({ children }: { children: ReactNode }) => {
   
   const { user } = useAuth();
 
-  const loadPosts = async (refresh = true) => {
+  const loadPosts = useCallback(async (refresh = true) => {
     if (!user) {
       setError('Usuario no autenticado');
       return;
@@ -67,7 +67,7 @@ export const PostsProvider = ({ children }: { children: ReactNode }) => {
     try {
       // Local-first: pintar datos locales al instante para soporte offline real.
       const localPosts = await getLocalFeedPosts(20, newPage * 20);
-      setPosts(refresh ? localPosts : [...posts, ...localPosts]);
+      setPosts(refresh ? localPosts : (prevPosts) => [...prevPosts, ...localPosts]);
       setPage(newPage + 1);
       setHasMore(true);
     } catch (err) {
@@ -84,15 +84,15 @@ export const PostsProvider = ({ children }: { children: ReactNode }) => {
           getFeedPosts(user.id, 20, newPage * 20),
           FEED_REQUEST_TIMEOUT_MS
         );
-        setPosts(refresh ? remote : [...posts, ...remote]);
+        setPosts(refresh ? remote : (prevPosts) => [...prevPosts, ...remote]);
         setHasMore(remote.length === 20);
       } catch {
         // Si no hay internet, mantenemos contenido local.
       }
     })();
-  };
+  }, [user, page]);
 
-  const loadMorePosts = async () => {
+  const loadMorePosts = useCallback(async () => {
     if (!hasMore || isLoading || !user) return;
 
     try {
@@ -108,28 +108,22 @@ export const PostsProvider = ({ children }: { children: ReactNode }) => {
         newPosts = await getLocalFeedPosts(20, newPage * 20);
       }
 
-      setPosts([...posts, ...newPosts]);
+      setPosts((prevPosts) => [...prevPosts, ...newPosts]);
       setPage(newPage + 1);
       setHasMore(newPosts.length === 20);
     } catch (err) {
       console.error('Error cargando más posts:', err);
     }
-  };
+  }, [hasMore, isLoading, user, page]);
 
-  const toggleLike = async (postId: string) => {
+  const toggleLike = useCallback(async (postId: string) => {
     if (!user) return;
 
-    const post = posts.find((p) => p.id === postId);
-    if (!post) return;
+    setPosts((prevPosts) => {
+      const post = prevPosts.find((p) => p.id === postId);
+      if (!post) return prevPosts;
 
-    try {
-      if (post.isLiked) {
-        await unlikePost(postId, user.id);
-      } else {
-        await likePost(postId, user.id);
-      }
-
-      const newPosts = posts.map((p) => {
+      const newPosts = prevPosts.map((p) => {
         if (p.id !== postId) return p;
         if (post.isLiked) {
           return { ...p, isLiked: false, likesCount: Math.max(0, p.likesCount - 1) };
@@ -137,46 +131,62 @@ export const PostsProvider = ({ children }: { children: ReactNode }) => {
           return { ...p, isLiked: true, likesCount: p.likesCount + 1 };
         }
       });
-      setPosts(newPosts);
-    } catch (err) {
-      console.error('Error toggling like:', err);
-    }
-  };
+      
+      // Actualizar en la base de datos de forma asíncrona
+      (async () => {
+        try {
+          if (post.isLiked) {
+            await unlikePost(postId, user.id);
+          } else {
+            await likePost(postId, user.id);
+          }
+        } catch (err) {
+          console.error('Error toggling like:', err);
+        }
+      })();
 
-  const toggleSave = async (postId: string) => {
+      return newPosts;
+    });
+  }, [user]);
+
+  const toggleSave = useCallback(async (postId: string) => {
     if (!user) return;
 
-    const post = posts.find((p) => p.id === postId);
-    if (!post) return;
+    setPosts((prevPosts) => {
+      const post = prevPosts.find((p) => p.id === postId);
+      if (!post) return prevPosts;
 
-    try {
-      if (post.isSaved) {
-        await unsavePost(postId, user.id);
-      } else {
-        await savePost(postId, user.id);
-      }
-
-      const newPosts = posts.map((p) =>
+      const newPosts = prevPosts.map((p) =>
         p.id === postId ? { ...p, isSaved: !p.isSaved } : p
       );
-      setPosts(newPosts);
-    } catch (err) {
-      console.error('Error toggling save:', err);
-    }
-  };
+      
+      // Actualizar en la base de datos de forma asíncrona
+      (async () => {
+        try {
+          if (post.isSaved) {
+            await unsavePost(postId, user.id);
+          } else {
+            await savePost(postId, user.id);
+          }
+        } catch (err) {
+          console.error('Error toggling save:', err);
+        }
+      })();
 
-  const deletePost = async (postId: string) => {
+      return newPosts;
+    });
+  }, [user]);
+
+  const deletePost = useCallback(async (postId: string) => {
     await deletePostRecord(postId);
-    const newPosts = posts.filter((p) => p.id !== postId);
-    setPosts(newPosts);
-  };
+    setPosts((prevPosts) => prevPosts.filter((p) => p.id !== postId));
+  }, []);
 
-  const updatePost = (postId: string, updatedPost: PostWithUser) => {
-    const newPosts = posts.map((p) => (p.id === postId ? updatedPost : p));
-    setPosts(newPosts);
-  };
+  const updatePost = useCallback((postId: string, updatedPost: PostWithUser) => {
+    setPosts((prevPosts) => prevPosts.map((p) => (p.id === postId ? updatedPost : p)));
+  }, []);
 
-  const value = {
+  const value = useMemo(() => ({
     posts,
     isLoading,
     error,
@@ -188,7 +198,7 @@ export const PostsProvider = ({ children }: { children: ReactNode }) => {
     toggleSave,
     deletePost,
     updatePost,
-  };
+  }), [posts, isLoading, error, hasMore, page, loadPosts, loadMorePosts, toggleLike, toggleSave, deletePost, updatePost]);
 
   return <PostsContext.Provider value={value}>{children}</PostsContext.Provider>;
 };

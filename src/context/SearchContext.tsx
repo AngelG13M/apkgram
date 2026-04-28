@@ -3,7 +3,7 @@
  * Manejo del estado de búsqueda de usuarios y posts
  */
 
-import React, { createContext, useContext, useState, ReactNode } from 'react';
+import React, { createContext, useContext, useState, ReactNode, useCallback, useMemo } from 'react';
 import { SearchState } from '../types';
 import { searchUsers } from '../database/userRepository';
 
@@ -21,7 +21,7 @@ export const SearchProvider = ({ children }: { children: ReactNode }) => {
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
-  const searchUsersAndPosts = async (searchQuery: string) => {
+  const searchUsersAndPosts = useCallback(async (searchQuery: string) => {
     if (!searchQuery.trim()) {
       setResults([]);
       setQueryState('');
@@ -39,19 +39,19 @@ export const SearchProvider = ({ children }: { children: ReactNode }) => {
       setIsLoading(false);
       setError(err instanceof Error ? err.message : 'Error en búsqueda');
     }
-  };
+  }, []);
 
-  const clearSearch = () => {
+  const clearSearch = useCallback(() => {
     setQueryState('');
     setResults([]);
     setError(null);
-  };
+  }, []);
 
-  const setQuery = (q: string) => {
+  const setQuery = useCallback((q: string) => {
     setQueryState(q);
-  };
+  }, []);
 
-  const value = {
+  const value = useMemo(() => ({
     query,
     results,
     isLoading,
@@ -59,7 +59,7 @@ export const SearchProvider = ({ children }: { children: ReactNode }) => {
     searchUsersAndPosts,
     clearSearch,
     setQuery,
-  };
+  }), [query, results, isLoading, error, searchUsersAndPosts, clearSearch, setQuery]);
 
   return <SearchContext.Provider value={value}>{children}</SearchContext.Provider>;
 };

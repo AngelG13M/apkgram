@@ -16,7 +16,7 @@ import './global.css';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
-const BOOT_TIMEOUT_MS = 3500;
+const BOOT_TIMEOUT_MS = 1500; // Reducido para carga más rápida
 const SYNC_RETRY_INTERVAL_MS = 12000;
 
 function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
@@ -41,6 +41,7 @@ function AppContent() {
 
   useEffect(() => {
     let syncInFlight = false;
+    let mounted = true;
 
     const triggerPendingSync = async () => {
       if (syncInFlight) return;
@@ -89,7 +90,16 @@ function AppContent() {
     };
 
     async function init() {
-      await initDatabase();
+      // Inicializar base de datos primero (rápido, solo una vez)
+      try {
+        await initDatabase();
+        console.log('✅ DB lista');
+      } catch (error) {
+        console.error('❌ Error inicializando DB:', error);
+        // Continuar de todos modos para que la app no se bloquee
+      }
+
+      // Sync en background - no bloquea la carga inicial
       await withTimeout(synchronizePendingPosts(), BOOT_TIMEOUT_MS).catch(() => {
         // Best-effort en arranque.
       });
@@ -146,17 +156,18 @@ function AppContent() {
     init()
       .then((value) => {
         cleanup = value;
-        setIsAppReady(true);
+        if (mounted) setIsAppReady(true);
       })
       .catch((err) => {
         console.error('❌ App init error:', err);
-        setIsAppReady(true);
+        if (mounted) setIsAppReady(true);
       });
 
     return () => {
+      mounted = false;
       cleanup?.();
     };
-  }, [user, setUser, setToken, loadFromStorage, saveToStorage, loadPosts]);
+  }, []);
 
   if (!isAppReady) {
     return <LoadingSpinner />;

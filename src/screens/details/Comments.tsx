@@ -3,11 +3,12 @@
  */
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, FlatList, TextInput, TouchableOpacity, Text, StyleSheet } from 'react-native';
+import { View, FlatList, TextInput, TouchableOpacity, Text, StyleSheet, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { getPostComments } from '../../database/commentRepository';
-import type { CommentWithUser } from '../../types';
+import { getPostComments, createComment } from '../../database/commentRepository';
+import { updatePostCommentsCount } from '../../database/postRepository';
+import type { CommentWithUser,Comment } from '../../types';
 import { useAuth } from '../../context/AuthContext';
 import { Avatar, LoadingSpinner, EmptyState } from '../../components/UI';
 
@@ -34,6 +35,32 @@ const CommentsScreen = ({ route, navigation }: any) => {
   useEffect(() => {
     loadComments();
   }, [loadComments]);
+
+  const handlePostComment = useCallback(async () => {
+    if (!user || !commentText.trim()) return;
+
+    try {
+      const newComment: Comment = {
+        id: String(Date.now()),
+        postId,
+        userId: user.id,
+        text: commentText.trim(),
+        likesCount: 0,
+        repliesCount: 0,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+      };
+
+      await createComment(newComment);
+      await updatePostCommentsCount(postId, 1);
+      
+      setCommentText('');
+      loadComments();
+    } catch (err) {
+      console.error('Error posting comment:', err);
+      Alert.alert('Error', 'No se pudo publicar el comentario');
+    }
+  }, [user, commentText, postId, loadComments]);
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -89,8 +116,10 @@ const CommentsScreen = ({ route, navigation }: any) => {
             multiline
           />
         </View>
-        <TouchableOpacity>
-          <Text style={styles.postBtn}>Publicar</Text>
+        <TouchableOpacity onPress={handlePostComment} disabled={!commentText.trim()}>
+          <Text style={[styles.postBtn, !commentText.trim() && styles.postBtnDisabled]}>
+            Publicar
+          </Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>
@@ -142,6 +171,7 @@ const styles = StyleSheet.create({
   },
   input: { fontSize: 14, color: '#000', minHeight: 20, maxHeight: 80 },
   postBtn: { color: '#3797EF', fontWeight: '600', fontSize: 14 },
+  postBtnDisabled: { opacity: 0.4 },
 });
 
 export default CommentsScreen;

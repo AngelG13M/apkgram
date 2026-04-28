@@ -11,6 +11,11 @@ let db: SQLiteDatabase | null = null;
  * Inicializa la conexión a la base de datos
  */
 export async function initDatabase() {
+  if (db) {
+    console.log('⚠️ Base de datos ya inicializada');
+    return db;
+  }
+  
   try {
     db = await openDatabaseAsync('idatgram.db');
     console.log('✅ Base de datos inicializada');
@@ -30,6 +35,13 @@ export function getDatabase() {
     throw new Error('Base de datos no inicializada. Llama a initDatabase() primero.');
   }
   return db;
+}
+
+/**
+ * Verifica si la base de datos está inicializada
+ */
+export function isDatabaseReady(): boolean {
+  return db !== null;
 }
 
 /**

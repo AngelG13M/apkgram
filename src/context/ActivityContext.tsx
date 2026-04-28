@@ -3,7 +3,7 @@
  * Manejo del estado de notificaciones
  */
 
-import React, { createContext, useContext, useState, ReactNode } from 'react';
+import React, { createContext, useContext, useState, ReactNode, useCallback, useMemo } from 'react';
 import { Notification, ActivityState } from '../types';
 import {
   getUserNotifications,
@@ -32,7 +32,7 @@ export const ActivityProvider = ({ children }: { children: ReactNode }) => {
   
   const { user } = useAuth();
 
-  const loadNotifications = async () => {
+  const loadNotifications = useCallback(async () => {
     if (!user) {
       setError('Usuario no autenticado');
       return;
@@ -50,56 +50,55 @@ export const ActivityProvider = ({ children }: { children: ReactNode }) => {
       setIsLoading(false);
       setError(err instanceof Error ? err.message : 'Error cargando notificaciones');
     }
-  };
+  }, [user]);
 
-  const markAsRead = async (notificationId: string) => {
+  const markAsRead = useCallback(async (notificationId: string) => {
     try {
       await markNotificationAsRead(notificationId);
-      const newNotifications = notifications.map((n) =>
-        n.id === notificationId ? { ...n, isRead: true } : n
+      setNotifications((prevNotifications) =>
+        prevNotifications.map((n) => (n.id === notificationId ? { ...n, isRead: true } : n))
       );
-      setNotifications(newNotifications);
-      setUnreadCount(Math.max(0, unreadCount - 1));
+      setUnreadCount((prevCount) => Math.max(0, prevCount - 1));
     } catch (err) {
       console.error('Error marking notification as read:', err);
     }
-  };
+  }, []);
 
-  const markAllAsRead = async () => {
+  const markAllAsRead = useCallback(async () => {
     if (!user) return;
 
     try {
       await markAllNotificationsAsRead(user.id);
-      const newNotifications = notifications.map((n) => ({ ...n, isRead: true }));
-      setNotifications(newNotifications);
+      setNotifications((prevNotifications) => prevNotifications.map((n) => ({ ...n, isRead: true })));
       setUnreadCount(0);
     } catch (err) {
       console.error('Error marking all as read:', err);
     }
-  };
+  }, [user]);
 
-  const deleteNotification = async (notificationId: string) => {
+  const deleteNotification = useCallback(async (notificationId: string) => {
     try {
       await deleteNotificationRecord(notificationId);
-      const n = notifications.find((notif) => notif.id === notificationId);
-      if (n && !n.isRead) {
-        setUnreadCount(Math.max(0, unreadCount - 1));
-      }
-      const newNotifications = notifications.filter((n) => n.id !== notificationId);
-      setNotifications(newNotifications);
+      setNotifications((prevNotifications) => {
+        const n = prevNotifications.find((notif) => notif.id === notificationId);
+        if (n && !n.isRead) {
+          setUnreadCount((prevCount) => Math.max(0, prevCount - 1));
+        }
+        return prevNotifications.filter((n) => n.id !== notificationId);
+      });
     } catch (err) {
       console.error('Error deleting notification:', err);
     }
-  };
+  }, []);
 
-  const addNotification = (notification: Notification) => {
-    setNotifications([notification, ...notifications]);
+  const addNotification = useCallback((notification: Notification) => {
+    setNotifications((prevNotifications) => [notification, ...prevNotifications]);
     if (!notification.isRead) {
-      setUnreadCount(unreadCount + 1);
+      setUnreadCount((prevCount) => prevCount + 1);
     }
-  };
+  }, []);
 
-  const value = {
+  const value = useMemo(() => ({
     notifications,
     isLoading,
     error,
@@ -109,7 +108,7 @@ export const ActivityProvider = ({ children }: { children: ReactNode }) => {
     markAllAsRead,
     deleteNotification,
     addNotification,
-  };
+  }), [notifications, isLoading, error, unreadCount, loadNotifications, markAsRead, markAllAsRead, deleteNotification, addNotification]);
 
   return <ActivityContext.Provider value={value}>{children}</ActivityContext.Provider>;
 };

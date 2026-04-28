@@ -3,7 +3,7 @@
  * Manejo del estado de historias
  */
 
-import React, { createContext, useContext, useState, ReactNode } from 'react';
+import React, { createContext, useContext, useState, ReactNode, useCallback, useMemo } from 'react';
 import { StoriesState } from '../types';
 import {
   getActiveStoriesForFeed,
@@ -28,7 +28,7 @@ export const StoriesProvider = ({ children }: { children: ReactNode }) => {
   
   const { user } = useAuth();
 
-  const loadStories = async () => {
+  const loadStories = useCallback(async () => {
     if (!user) {
       setError('Usuario no autenticado');
       return;
@@ -44,9 +44,9 @@ export const StoriesProvider = ({ children }: { children: ReactNode }) => {
       setIsLoading(false);
       setError(err instanceof Error ? err.message : 'Error cargando historias');
     }
-  };
+  }, [user]);
 
-  const recordView = async (storyId: string) => {
+  const recordView = useCallback(async (storyId: string) => {
     if (!user) return;
 
     try {
@@ -54,23 +54,22 @@ export const StoriesProvider = ({ children }: { children: ReactNode }) => {
     } catch (err) {
       console.error('Error recording story view:', err);
     }
-  };
+  }, [user]);
 
-  const dismissStory = (userId: string) => {
-    const newStories = stories.filter((s) => s.user.id !== userId);
-    setStories(newStories);
-  };
+  const dismissStory = useCallback((userId: string) => {
+    setStories((prevStories) => prevStories.filter((s) => s.user.id !== userId));
+  }, []);
 
-  const cleanExpired = async () => {
+  const cleanExpired = useCallback(async () => {
     try {
       await cleanExpiredStories();
-      loadStories();
+      await loadStories();
     } catch (err) {
       console.error('Error cleaning expired stories:', err);
     }
-  };
+  }, [loadStories]);
 
-  const value = {
+  const value = useMemo(() => ({
     stories,
     isLoading,
     error,
@@ -78,7 +77,7 @@ export const StoriesProvider = ({ children }: { children: ReactNode }) => {
     recordView,
     dismissStory,
     cleanExpired,
-  };
+  }), [stories, isLoading, error, loadStories, recordView, dismissStory, cleanExpired]);
 
   return <StoriesContext.Provider value={value}>{children}</StoriesContext.Provider>;
 };

@@ -25,7 +25,8 @@ const HomeScreen = ({ navigation }: any) => {
   useEffect(() => {
     loadPosts();
     loadStories();
-  }, [loadPosts, loadStories]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const renderStory = ({ item }: any) => (
     <TouchableOpacity

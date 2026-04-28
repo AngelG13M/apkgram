@@ -5,7 +5,7 @@
 import { Post, PostWithUser, User } from '../types';
 import { supabase, resolvedSupabaseAnonKey, resolvedSupabaseUrl } from '../lib/supabase';
 import { getUserById, updateUserPostsCount } from './userRepository';
-import { executeSql, queryDatabase, queryDatabaseOne } from './sqlite';
+import { executeSql, queryDatabase, queryDatabaseOne, isDatabaseReady } from './sqlite';
 import * as FileSystem from 'expo-file-system/legacy';
 import NetInfo from '@react-native-community/netinfo';
 
@@ -922,6 +922,10 @@ export async function getPostWithUser(
  * Crea un nuevo post
  */
 export async function createPost(post: Post): Promise<CreatePostSyncResult> {
+  if (!isDatabaseReady()) {
+    throw new Error('La base de datos no está lista. Por favor espera un momento e intenta nuevamente.');
+  }
+
   const stableImageUrl = await persistPostImageIfNeeded(post.userId, post.id, post.imageUrl);
   const localPost: Post = {
     ...post,
